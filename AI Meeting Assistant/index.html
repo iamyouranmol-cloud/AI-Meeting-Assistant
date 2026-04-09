@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Meeting Assistant | Professional Transcription & MoM</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar: History -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i data-lucide="cpu" class="logo-icon"></i>
+                    <span>Meetly<span>AI</span></span>
+                </div>
+            </div>
+            <div class="sidebar-content">
+                <div class="section-label">History</div>
+                <div id="history-list" class="history-list">
+                    <!-- History items will be injected here -->
+                    <div class="empty-state">No meetings yet</div>
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                <button id="open-settings" class="btn btn-ghost">
+                    <i data-lucide="settings"></i>
+                    <span>Settings</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard -->
+        <main class="main-content">
+            <header class="main-header">
+                <div class="status-indicator">
+                    <div id="recording-status" class="status-dot"></div>
+                    <span id="status-text">Ready to record</span>
+                </div>
+                <div class="header-actions">
+                    <button id="start-recording" class="btn btn-primary">
+                        <i data-lucide="mic"></i>
+                        <span>Start Meeting</span>
+                    </button>
+                    <button id="stop-recording" class="btn btn-danger hidden">
+                        <i data-lucide="square"></i>
+                        <span>Stop & Generate MoM</span>
+                    </button>
+                </div>
+            </header>
+
+            <section class="meeting-viewport">
+                <div class="transcript-container">
+                    <div class="container-header">
+                        <h2>Live Transcription</h2>
+                        <div id="live-timer" class="timer">00:00:00</div>
+                    </div>
+                    <div id="transcript-feed" class="transcript-feed">
+                        <div class="welcome-message">
+                            <h3>Welcome to Meetly AI</h3>
+                            <p>Press "Start Meeting" to begin capturing audio. We'll transcribe everything in real-time and help you generate AI-powered MoM later.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mom-container hidden" id="mom-result-panel">
+                    <div class="container-header">
+                        <h2>Minutes of Meeting</h2>
+                        <div class="actions">
+                            <button id="copy-mom" class="btn btn-icon" title="Copy contents">
+                                <i data-lucide="copy"></i>
+                            </button>
+                            <button id="export-mom" class="btn btn-icon" title="Export as PDF/TXT">
+                                <i data-lucide="download"></i>
+                            </button>
+                            <button id="close-mom" class="btn btn-icon" title="Return to transcript">
+                                <i data-lucide="x"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="mom-content" class="mom-content">
+                        <!-- Generated MoM will be injected here -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-content glass-premium">
+            <div class="modal-header">
+                <div class="header-title">
+                    <i data-lucide="settings-2" class="header-icon"></i>
+                    <h3>Configuration</h3>
+                </div>
+                <button id="close-settings" class="close-btn"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <div class="section-badge">TRANSCRIPTION ENGINE</div>
+                    <div class="form-group">
+                        <label for="transcription-engine">Engine Type</label>
+                        <div class="input-container">
+                            <i data-lucide="zap" class="input-icon"></i>
+                            <select id="transcription-engine">
+                                <option value="deepgram">Deepgram (Cloud)</option>
+                                <option value="whisper-native">Whisper (Native Binary)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Deepgram Config -->
+                    <div id="deepgram-config" class="form-group">
+                        <label for="deepgram-key">Deepgram API Key</label>
+                        <div class="input-container">
+                            <i data-lucide="shield-check" class="input-icon"></i>
+                            <input type="password" id="deepgram-key" name="deepgram-api-key" autocomplete="new-password" placeholder="••••••••••••••••••••••••">
+                            <button id="toggle-deepgram-reveal" class="input-action" title="Show/Hide">
+                                <i data-lucide="eye" id="reveal-icon"></i>
+                            </button>
+                        </div>
+                        <small>Real-time, high accuracy, requires internet.</small>
+                    </div>
+
+                    <!-- Whisper Native Config -->
+                    <div id="whisper-native-config" class="form-group hidden">
+                        <div class="form-group">
+                            <label for="whisper-native-model">Local Model (.bin)</label>
+                            <div class="input-container">
+                                <i data-lucide="database" class="input-icon"></i>
+                                <select id="whisper-native-model">
+                                    <option value="">Select a model...</option>
+                                </select>
+                                <button id="refresh-local-models" class="input-action" title="Refresh List">
+                                    <i data-lucide="refresh-cw"></i>
+                                </button>
+                            </div>
+                            <small>Using built-in Whisper.cpp engine. High performance.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <div class="section-badge">AI MODEL</div>
+                    <div class="form-group">
+                        <label for="ollama-model">Ollama Instance</label>
+                        <div class="input-container">
+                            <i data-lucide="brain-circuit" class="input-icon"></i>
+                            <select id="ollama-model">
+                                <option value="">Detecting models...</option>
+                            </select>
+                        </div>
+                        <div class="row items-center justify-between mt-2">
+                            <small>Connection: http://localhost:11434</small>
+                            <button id="refresh-models" class="btn-text">
+                                <i data-lucide="refresh-cw"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <div class="section-badge">PREFERENCES</div>
+                    <div class="toggle-list">
+                        <div class="toggle-item">
+                            <div class="toggle-info">
+                                <strong>System Audio</strong>
+                                <span>Capture tab & browser audio</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="capture-system" checked>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-item">
+                            <div class="toggle-info">
+                                <strong>Microphone</strong>
+                                <span>Always active for meeting</span>
+                            </div>
+                            <label class="switch disabled">
+                                <input type="checkbox" checked disabled>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="save-settings" class="btn btn-primary full-width">Apply Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts (Non-module mode for file:// compatibility) -->
+    <script src="src/storage.js"></script>
+    <script src="src/recorder.js"></script>
+    <script src="src/deepgram.js"></script>
+    <script src="src/whisper.js"></script>
+    <script src="src/ollama.js"></script>
+    <script src="src/ui.js"></script>
+    <script src="src/app.js"></script>
+    <script>
+        // Lucide icons initialization
+        lucide.createIcons();
+    </script>
+</body>
+</html>
